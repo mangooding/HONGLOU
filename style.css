@@ -104,6 +104,11 @@ h1 small{font:.173em var(--call);position:absolute;top:32%;left:103%;color:#fce4
 .flutter{overflow:hidden}.flutter i{position:absolute;top:-6%;width:13px;height:8px;border-radius:100% 0 100% 20%;background:linear-gradient(120deg,#d45162,#ffc5bb 65%,#fff3e9);opacity:.8;animation:fall 15s linear infinite}
 @keyframes fall{0%{transform:translate(6vw,0) rotate(10deg)}33%{transform:translate(-1vw,40vh) rotate(160deg) rotateX(74deg)}60%{transform:translate(-10vw,65vh) rotate(360deg)}100%{transform:translate(-13vw,110vh) rotate(680deg) rotateX(250deg)}}
 @media(prefers-reduced-motion:reduce){.flutter{display:none}}
+@media(max-aspect-ratio:82/100){
+ #markers .pin:nth-child(1){top:52%!important}
+ #markers .pin:nth-child(2){top:64%!important}
+ #markers .pin:nth-child(3){top:47%!important}
+}
 .lake-head{isolation:isolate}.lake-head:before{content:'';position:absolute;inset:-40px -60px;z-index:-1;background:radial-gradient(ellipse,#fff0cbdd 15%,transparent 73%)}
 .portrait{background:#16322d url(art/grain.svg)}#face{height:100%;object-fit:cover;object-position:50% 20%;mask-image:linear-gradient(#000 63%,#0002 97%)}
 .entry .long{font-size:21px}.center{max-height:148px;white-space:nowrap}.pin{background:#132f29ed}

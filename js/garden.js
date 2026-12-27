@@ -531,6 +531,7 @@ window.Lake=(()=>{
    camera=new T.PerspectiveCamera(43,1,.14,180);
    mirror=new T.WebGLRenderTarget(1,1);
    water=new T.Mesh(new T.PlaneGeometry(380,380),new T.ShaderMaterial({
+     transparent:true,depthWrite:false,
      uniforms:{reflection:{value:mirror.texture},size:{value:new T.Vector2()},t:{value:0},winter:{value:0}},
      vertexShader:`
        varying vec3 p;
@@ -562,11 +563,13 @@ window.Lake=(()=>{
          c=mix(c,vec3(.93,.23,.053),min(koi,1.)*(1.-winter));
          c=mix(c,m,.48+uv.y*.28)+a*.012;
          c+=vec3(.52,.41,.21)*smoothstep(1.76,2.09,a+b);
-         gl_FragColor=vec4(c,1.);
+         // Let the far shore fade into the silk backdrop in elevated views.
+         float opacity=1.-smoothstep(31.,75.,length(p.xz));
+         gl_FragColor=vec4(c,opacity);
          #include <colorspace_fragment>
        }`
    }));
-   water.rotation.x=-Math.PI/2;scene.add(water)
+   water.rotation.x=-Math.PI/2;water.renderOrder=-1;scene.add(water)
  }
  function resize(){
    if(!renderer||!host.clientWidth)return;
@@ -609,12 +612,6 @@ window.Lake=(()=>{
      dust.setXYZ(j/3,23*a-11.5+Math.sin(v+z*6)*1.7,12-((b*12+v)%12),14*z-3+Math.sin(v*1.22+b*5))
    }
    dust.needsUpdate=true;
-   const portrait=camera.aspect<.82;
-   [...pins.children].forEach((b,i)=>{
-     if(b.matches(':hover,:focus-visible'))return;
-     b.style.left=([21,50,79][i]+(u-.5)*(i===1?4:-5))+'%';
-     b.style.top=((portrait?[52,64,47]:[61,69,56])[i]+Math.sin(life*.71+i)*.72)+'%'
-   });
    water.visible=false;world.scale.y=-1;renderer.setRenderTarget(mirror);renderer.render(scene,camera);
    world.scale.y=1;renderer.setRenderTarget(null);water.material.uniforms.t.value=life;
    water.material.uniforms.winter.value=+snow;water.visible=true;renderer.render(scene,camera)
