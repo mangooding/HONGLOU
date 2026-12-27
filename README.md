@@ -1,0 +1,37 @@
+# 红楼梦 · 大观园
+
+[开卷](https://mangooding.github.io/HONGLOU/)　·　[入园巡游](https://mangooding.github.io/HONGLOU/#lake)　·　[红楼群芳图](https://mangooding.github.io/HONGLOU/#scroll)　·　[人物志](https://mangooding.github.io/HONGLOU/#book)　·　[高清合影](art/scroll.jpg)
+
+[![桃花映着朱栏，史湘云拈花，林黛玉荷锄，贾宝玉手里还拿着书，薛宝钗与王熙凤在一旁](art/banner.webp)](https://mangooding.github.io/HONGLOU/)
+
+打开画卷，点一下黛玉，再从她的人物卡去看紫鹃。顺着两人的故事翻到第五十七回，才知道紫鹃只说了一句要回苏州，怎么就把宝玉急成了那样。
+
+《红楼梦 · 大观园》沿用[《水浒世界》](https://github.com/mangooding/SHUIHU)的浏览方式，以百二十回本为底本，选录 **311 位人物**，每人一幅重彩工笔绣像。人物表共记 **1,117 条有方向的关系**。同一对人物各记一笔时计作两条。
+
+## 游园与翻书
+
+- **序幕**　点画中五人的面庞，或点下方头像，即可翻看人物卡。点「入园巡游」开启 72 秒器乐配乐，右上角声波按钮可随时开关。
+- **大观园**　从沁芳亭出发，过潇湘馆、蘅芜苑、怡红院，看栊翠庵雪里红梅，最后往大观楼看灯。六景各十二秒，可以直接选景。拖动环视，滚轮或双指缩放，点「复位」回到默认视角。空格或播放键继续。没有 WebGL 时仍可看平面导览并点开人物。
+- **全员合影**　拖动、缩放，点选绣像或搜索名字与别称。试试搜「英莲」，选中香菱便能在卷上找到她。「保存合影」可导出整幅高清图。
+- **人物志**　按府第、身份或群体筛选，也可以搜别名、身份、小传。关系图里的头像可以点开。带「←」的一条从对方的小传关系表补入，需从对方的角度读。左右方向键或横滑画像能换人，Esc 关卡。人物卡可保存，也可复制网址直达，例如[林黛玉](https://mangooding.github.io/HONGLOU/#book/林黛玉)。
+- **回目与版本**　每人附一回代表情节，点击可在维基文库读原文。小传含后四十回内容，亦有跨回叙述。图卷把不同时期的人物画在一起，园景、容貌和服饰均为艺术演绎。人物有选取，尚未穷尽原书中所有姓名、称谓和版本异文。
+
+## 本地运行与校订
+
+克隆或下载解压后，双击 [index.html](index.html) 即可离线浏览。也可以在项目根目录运行 `python -m http.server 8000`，访问 <http://localhost:8000>。图像、字体、配乐和三维库均在本仓库内，阅读外部原文及打开 GitHub 链接需要联网。
+
+| 文件 | 用途 |
+| --- | --- |
+| [家族表](data/families.json) · [群像表](data/others.json) | 姓名、别称、身份、小传、回次和关联 |
+| [家族取材](research/家族取材.md) · [群像取材](research/群像取材.md) | 原著底本、异文和编目边界 |
+| [画稿与配乐](research/原画与配乐.md) · [绣像对照表](data/portraits.json) | 画稿构思、编号与音乐说明 |
+| [garden.js](js/garden.js) · [group.js](js/group.js) · [main.js](js/main.js) | 三维场景、合影排版、搜索与人物关系 |
+| [catalog.cjs](tools/catalog.cjs) | 检查名录、回次、关联和画像，生成浏览器数据及离线贴图包 |
+
+修改人物 JSON、画像或天幕后，用 Node.js 18 或以上版本运行 `node tools/catalog.cjs`。它会重新生成 `data/cast.js` 和 `art/offline.js`。合影内容变化时，在「全员合影」中保存新图，替换 `art/scroll.jpg`。欢迎在 [Issues](https://github.com/mangooding/HONGLOU/issues) 附上所据版本和回目补正。
+
+## 制作与许可
+
+原画采用 ImageGen 生成，器乐曲《沁芳》采用 Sound 生成。程序代码沿用《水浒世界》并针对《红楼梦》改写。项目采用 [MIT 许可](LICENSE)。Three.js r160 保留其 [MIT 许可](vendor/THREE-LICENSE.txt)，马善政楷书保留 [SIL Open Font License](type/OFL.txt)。
+
+同系列　[水浒](https://github.com/mangooding/SHUIHU)　[地府](https://github.com/mangooding/DIFU)　[人间](https://github.com/mangooding/RENJIAN)　[天宫](https://github.com/mangooding/TIANGONG)
