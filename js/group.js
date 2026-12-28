@@ -6,6 +6,11 @@ const Roll=(()=>{
  let z=0,ox=0,oy=0,base=1,w,h,focus=-1,moved=0,ready,frame=0;
  const spots=cast.map((p,i)=>({i,x:77+(i%cols+.5)*dx,y:276+(Math.floor(i/cols)+.5)*dy}));
  const photos=[],pointers=new Map();
+ let overview=null;
+ function detail(i){
+   const img=new Image();photos[i]=img;
+   img.onload=paint;img.src=art(i)
+ }
  function paint(){
    if(z&&!frame&&document.body.dataset.page==='scroll')frame=requestAnimationFrame(()=>{
      frame=0;ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(ox,oy);ctx.scale(z,z);draw(ctx,false);ctx.restore()
@@ -14,22 +19,28 @@ const Roll=(()=>{
  function draw(g,full){
    g.imageSmoothingEnabled=true;g.imageSmoothingQuality=full?'high':'medium';
    g.fillStyle='#f4e3bf';g.fillRect(0,0,W,H);
+   if(overview)g.drawImage(overview,0,0,W,H);
+   else{
    if(sky.naturalWidth){g.globalAlpha=.56;g.drawImage(sky,0,0,W,780);g.globalAlpha=1}
    g.strokeStyle='#885b36';g.lineWidth=6;g.strokeRect(32,32,W-64,H-64);g.lineWidth=2;g.strokeRect(46,46,W-92,H-92);
    g.textAlign='center';g.fillStyle='#31231a';g.font='143px Brush,serif';g.fillText('红 楼 群 芳 图',W/2,184);
    g.font='36px serif';g.fillText('百二十回本　·　人物绣像　　共 '+cast.length+' 位',W/2,244);
    g.fillStyle='#e4c994';g.fillRect(67,266,W-134,rows*dy+20);
    g.fillStyle='#22453d';g.fillRect(72,271,W-144,rows*dy+10);
+   }
+   if(!overview||z>overview.width/W){
    for(const {x,y,i} of spots){
      if(!full&&((x+dx)*z+ox<0||(x-dx)*z+ox>w||(y+dy)*z+oy<0||(y-dy)*z+oy>h))continue;
+     if(overview&&!photos[i])detail(i);
      const img=photos[i];if(!img?.naturalWidth)continue;
      const u=dx-6,v=dy-48,k=Math.min(img.naturalWidth/u,img.naturalHeight/v);
      g.drawImage(img,(img.naturalWidth-k*u)/2,(img.naturalHeight-k*v)*.24,u*k,v*k,x-u/2,y-dy/2+3,u,v);
-     if(i<13||(!full&&i===focus)){g.fillStyle='#9c3229';g.fillRect(x-u/2,y+dy/2-45,u,43)}
+     g.fillStyle=i<13||(!full&&i===focus)?'#9c3229':'#22453d';g.fillRect(x-u/2,y+dy/2-45,u,43);
      g.font='34px Brush,serif';g.fillStyle='#fff0cc';g.fillText(cast[i].name,x,y+dy/2-12,u-6);
    }
+   }
    const rem=cols*rows-cast.length;
-   if(rem){
+   if(rem&&!overview){
      const end=W-77,cy=H-88-dy/2,span=rem*dx;
      g.fillStyle='#ffdfa2';g.font='48px Brush,serif';
      g.fillText(rem<4?'红楼梦':'满纸荒唐言　 一把辛酸泪',end-span/2,cy+13,span*.88);
@@ -48,6 +59,16 @@ const Roll=(()=>{
  function zoom(x,y,k){const nz=Math.max(base,Math.min(3,z*k));ox=x+(ox-x)*nz/z;oy=y+(oy-y)*nz/z;z=nz;bounds()}
  function locate(i){focus=i;z=Math.max(1,base*2.5);ox=w/2-spots[i].x*z;oy=h/2-spots[i].y*z;bounds();$('found').replaceChildren();$('locate').value=cast[i].name;$('locate').blur()}
  async function load(){
+   // Online, use one reduced print for the full view. Fetch only visible details on zoom.
+   if(!window.offlineArt){
+     const preview=new Image();preview.src='art/preview.webp?v='+cast.length;
+     try{
+       await preview.decode();
+       if(Math.abs(preview.height-preview.width*H/W)<1){
+         overview=preview;paint();$('groupCount').textContent='全卷共 '+cast.length+' 位';return
+       }
+     }catch{/* Fall back to individual portraits on an older checkout. */}
+   }
    for(let i=0;i<cast.length;i+=20){
      await Promise.all(cast.slice(i,i+20).map(async(_,j)=>{
        const img=new Image();photos[i+j]=img;img.src=art(i+j);await img.decode()
@@ -89,19 +110,27 @@ const Roll=(()=>{
  const search=$('locate'),found=$('found');
  search.oninput=()=>{
    const q=search.value.trim();found.replaceChildren();if(!q){focus=-1;paint();return}
-   const results=cast.map((p,i)=>[p,i]).filter(([p])=>[p.name,p.alias,p.group].some(s=>s?.includes(q))).sort(([a],[b])=>Number(b.name===q)-Number(a.name===q));
+   const results=cast.map((p,i)=>[p,i]).filter(([p])=>[p.name,p.alias,p.group].some(s=>s?.includes(q))).sort(([a],[b])=>Number(b.name===q)-Number(a.name===q)||Number(b.alias.split(' ').includes(q))-Number(a.alias.split(' ').includes(q)));
    for(const [p,i] of results.slice(0,12)){const b=el('button','',p.name+' · '+(p.group));b.onclick=()=>locate(i);found.append(b)}
    if(!results.length)found.append('未找到该人物')
  };
  search.onkeydown=e=>{if(e.key==='Enter')found.querySelector('button')?.click();if(e.key==='Escape')found.replaceChildren()};
  search.onfocus=search.oninput;
  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.locate'))found.replaceChildren()});
- $('saveall').onclick=async()=>{
-   const b=$('saveall');b.disabled=true;b.textContent='制图中';
-   try{await Promise.all([ready,sky.decode(),document.fonts.ready]);const paper=el('canvas');paper.width=W;paper.height=H;draw(paper.getContext('2d'),true);
-   paper.toBlob(blob=>blob?saveBlob(blob,'红楼群芳图.jpg'):say('请在桌面版保存'),'image/jpeg',.96)}
-   catch{say('本地浏览器限制导出，请从在线版保存')}finally{b.disabled=false;b.textContent='保存合影'}
+ $('saveall').onclick=()=>{
+   const a=el('a');a.href='art/scroll.jpg?v='+cast.length;a.download='红楼群芳图.jpg';a.click()
  };
+ // The offline print tool renders strips so no client needs a 34 MP canvas.
+ async function printStrip(top,height){
+   if(!window.offlineArt)throw new Error('请从离线版导出');
+   await Promise.all([ready,sky.decode(),document.fonts.ready]);
+   const paper=el('canvas');paper.width=W;paper.height=Math.min(height,H-top);
+   const g=paper.getContext('2d',{alpha:false,willReadFrequently:true});
+   g.translate(0,-top);draw(g,true);
+   const data=paper.toDataURL('image/png').split(',')[1];
+   paper.width=0;
+   return {width:W,height:H,data}
+ }
  addEventListener('resize',()=>{if(page==='scroll')show()});
- return {show,locate};
+ return {show,locate,printStrip};
 })();

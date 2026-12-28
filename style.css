@@ -111,7 +111,19 @@ h1 small{font:.173em var(--call);position:absolute;top:32%;left:103%;color:#fce4
 }
 .lake-head{isolation:isolate}.lake-head:before{content:'';position:absolute;inset:-40px -60px;z-index:-1;background:radial-gradient(ellipse,#fff0cbdd 15%,transparent 73%)}
 .portrait{background:#16322d url(art/grain.svg)}#face{height:100%;object-fit:cover;object-position:50% 20%;mask-image:linear-gradient(#000 63%,#0002 97%)}
-.entry .long{font-size:21px}.center{max-height:148px;white-space:nowrap}.pin{background:#132f29ed}
+.entry .long{font-size:18px;line-height:1.32;text-wrap:balance}
+.center{white-space:nowrap}
+[data-long="yes"] .center{font-size:17px;padding:8px 4px}
+#graph button span:last-child{min-width:0}
+#graph b.long{font-size:16px;line-height:1.18;text-wrap:balance}
+.cardnav #goBack{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin{background:#132f29ed}
+@media(max-width:760px){
+ #graph b.long{font-size:14px}
+ [data-long="yes"] .center{font-size:15px}
+ [data-long="yes"] #name{line-height:1.2;padding:0 8px;text-wrap:balance}
+ #alias{font-size:13px;bottom:12%;text-wrap:balance}
+}
 #graph button{background:#fff4dd}#graph button:hover{background:#ffe5ba}
 #story{letter-spacing:.035em}#rank{font-size:14px}
 @media(max-width:1170px){.caption{display:none}#lineup{gap:3vw}.start a{width:47%;gap:6px}.motto{letter-spacing:0}.start svg{width:17px}.mast{left:2%;width:27.8%}}

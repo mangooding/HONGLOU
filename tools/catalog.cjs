@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const file = p => path.join(__dirname,'..',p);
 const read = key => JSON.parse(fs.readFileSync(file('data/'+key+'.json'),'utf8').replace(/^\uFEFF/,''));
 const pics = read('portraits');
-const people = [...read('families'), ...read('others')];
+const additions = read('supplement').map(p => ({...p, supplement:true}));
+const people = [...read('families'), ...read('others'), ...additions];
 const names = new Set(people.map(p => p.name));
 assert.equal(names.size,people.length,'存在同名条目');
 assert.equal(people.filter(p => p.group==='金陵十二钗').length,12);
@@ -20,6 +21,7 @@ const image = p => {
   return 'data:image/webp;base64,'+bytes.toString('base64');
 };
 const assets = [image('art/sky.webp')];
+const portraits = new Set();
 for (const p of people) {
   const name = p.name;
   assert(name && p.group && p.role && p.bio && typeof p.alias==='string',name);
@@ -35,7 +37,10 @@ for (const p of people) {
   }
   p.pic = pics[name];
   assert(/^[A-Z]\d{2}$/.test(p.pic),name+' 图片编号错误');
-  assets.push(image('art/people/'+p.pic+'.webp'));
+  const portrait = image('art/people/'+p.pic+'.webp');
+  assert(!portraits.has(portrait),name+' 画像内容重复');
+  portraits.add(portrait);
+  assets.push(portrait);
 }
 fs.writeFileSync(file('data/cast.js'),'window.CAST='+JSON.stringify(people)+';\n');
 // file: origins cannot use adjacent files as canvas or WebGL textures.

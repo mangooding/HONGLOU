@@ -7,7 +7,31 @@ const thumb=i=>'<span class="thumb"><img alt="" src="'+art(i)+'"></span>';
 const links=cast.map(p=>new Map(p.links.map(([n,t])=>[byName.get(n),t])));
 cast.forEach((p,i)=>{p.links.forEach(([n,t])=>{const j=byName.get(n);if(j!=null&&!links[j].has(i))links[j].set(i,'← '+t)})});
 const related=links.map((m,i)=>Array.from(m).filter(([j])=>j!=null&&i!==j));
-const match=(p,q)=>[p.name,p.alias,p.role,p.group,p.bio].some(s=>s?.includes(q));
+const added='本次补录';
+function chapterName(n){
+ const digit='零一二三四五六七八九',t=Math.floor(n%100/10),u=n%10;
+ return (n>=100?'一百':'')+(t?(n>=100||t>1?digit[t]:'')+'十':n>100?'零':'')+(u?digit[u]:'')
+}
+const chapters=new Map();
+for(let c=1;c<=120;c++){
+ for(const label of [String(c),String(c).padStart(3,'0'),chapterName(c)]){
+   chapters.set(label,c)
+ }
+}
+function searchBook(query){
+ const q=query.normalize('NFKC').trim();
+ const chapter=chapters.get(q.replace(/^第\s*|\s*回$/g,''));
+ const byChapter=chapter&&(/^[0-9]+$|^第|回$/.test(q));
+ const results=[];
+ cast.forEach((p,i)=>{
+   if(group===added?!p.supplement:group!=='全部'&&p.group!==group)return;
+   if(byChapter){if(p.chapter===chapter)results.push([i,0]);return}
+   const name=p.name.normalize('NFKC');
+   const rank=!q||name===q?0:p.alias.split(' ').includes(q)?1:name.includes(q)?2:p.alias.includes(q)?3:[p.role,p.group,p.bio].some(s=>s.normalize('NFKC').includes(q))?4:-1;
+   if(rank>=0)results.push([i,rank]);
+ });
+ return results.sort((a,b)=>a[1]-b[1]).map(([i])=>i)
+}
 const saveBlob=(data,name)=>{const a=el('a');a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 let tm;function say(message){const e=$('toast');($('card').open?$('card'):document.body).append(e);e.textContent=message;e.className='show';clearTimeout(tm);tm=setTimeout(()=>e.className='',2300)}
 const track=$('track'),sound=$('sound'),dialog=$('card'),leaf=dialog.querySelector('.leaf');
@@ -19,27 +43,32 @@ $('enter').onclick=()=>{if(!muted)music(true)};
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 if(!document.fullscreenEnabled)$('full').hidden=true;
 let page='home',current=-1,stack=[],pos=[0,0],sheet=0,group='全部',visible=cast.map((_,i)=>i);
+function sectionHash(){return page==='book'&&group===added?'new':page}
 function openPerson(i,ev){
  if(!cast[i]||current===i)return;
  pos=ev?.clientX?[ev.clientX-innerWidth/2,ev.clientY-innerHeight/2]:[0,0];
- location.hash=page+'/'+encodeURIComponent(cast[i].name);
+ location.hash=sectionHash()+'/'+encodeURIComponent(cast[i].name);
 }
 function closeCard(){
- if(current>=0){history.replaceState(null,'','#'+page);route()}
+ if(current>=0){history.replaceState(null,'','#'+sectionHash());route()}
 }
 function change(n){
  const a=page==='book'&&visible.includes(current)&&visible.length>1?visible:cast.map((_,i)=>i);
  openPerson(a[(a.indexOf(current)+n+a.length)%a.length]);
 }
 function route(){
- const [url,name]=location.hash.slice(1).split('/'),next=['lake','scroll','book'].includes(url)?url:'home';
+ const [url,name]=location.hash.slice(1).split('/'),next=url==='new'?'book':['lake','scroll','book'].includes(url)?url:'home';
  let target;try{target=byName.get(decodeURIComponent(name||''))}catch{}
  const changed=next!==page;
  if(changed&&page==='lake')Lake.leave();
  page=next;document.body.dataset.page=page;
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==page);
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+page));
- if(page==='book'&&!$('list').childElementCount)renderBook();
+ if(page==='book'){
+   if(url==='new'&&group!==added)choose(added);
+   else if(url==='book'&&group===added)choose('全部');
+   else if(!$('list').childElementCount)renderBook()
+ }
  if(page==='scroll')Roll.show();
  if(page==='lake'&&changed)Lake.enter();
  if(target===undefined){
@@ -55,9 +84,10 @@ function renderCard(){
  const p=cast[current];
  document.title=p.name+' · 红楼梦';
  $('goBack').textContent=stack.length?'‹ '+cast[stack.at(-1)].name:'‹ 返回';
- $('name').textContent=p.name;$('name').style.fontSize=p.name.length>3?'clamp(21px,3.6vw,45px)':'';
+ $('name').textContent=p.name;$('name').style.fontSize=p.name.length>3?'clamp(21px,3.6vw,'+Math.min(45,340/p.name.length)+'px)':'';
  $('alias').textContent=(p.alias||p.role).split(' ').slice(0,2).join(' · ');
  $('rank').textContent=p.group;
+ dialog.dataset.long=p.name.length>5?'yes':'no';
  $('face').src=art(current);$('face').alt=p.name;
  $('role').textContent=p.role;$('story').textContent=p.bio;
  $('source').innerHTML=(p.chapter?'<a target="_blank" rel="noopener" href="https://zh.wikisource.org/zh-hans/紅樓夢/第'+String(p.chapter).padStart(3,'0')+'回">原著 · 第'+p.chapter+'回 ↗</a>':'百二十回本')+(p.alias?'　'+escapeText(p.alias.split(' ').slice(2).join(' · ')):'');
@@ -78,6 +108,7 @@ function graph(){
   html+='<button data-i="'+i+'" style="left:'+x+'%;top:'+y+'%;animation-delay:'+k*38+'ms">'+thumb(i)+'<span><b>'+escapeText(cast[i].name)+'</b><small>'+escapeText(r)+'</small></span></button>';
  });
  g.innerHTML='<svg aria-hidden="true">'+lines+'</svg>'+html+'<span class="center">'+escapeText(cast[current].name)+'</span>';
+ for(const b of g.querySelectorAll('b'))b.classList.toggle('long',b.textContent.length>5);
  g.querySelectorAll('button').forEach(b=>b.onclick=e=>openPerson(+b.dataset.i,e));
  $('degree').title='← 表示从相邻人物指向本人的关联';
 }
@@ -111,13 +142,26 @@ for(const [name,x,y] of [['史湘云',36.8,35],['林黛玉',53.4,41],['贾宝玉
  const b=el('button');b.innerHTML=thumb(i)+cast[i].name;b.onclick=e=>openPerson(i,e);$('lineup').append(b);
  const pin=el('button');pin.setAttribute('aria-label','翻阅'+name+'人物卡');pin.style.cssText='left:'+x+'%;top:'+y+'%';pin.append(el('span','',cast[i].name));pin.onclick=b.onclick;$('pins').append(pin)
 }
-const groups=['全部','金陵十二钗',...new Set(cast.map(p=>p.group).filter(x=>x!=='金陵十二钗'))];
-groups.forEach((v,i)=>{const b=el('button',i?'':'chosen',v);b.onclick=()=>{group=v;$('filters').querySelector('.chosen').classList.remove('chosen');b.className='chosen';renderBook()};$('filters').append(b)});
+const groups=['全部',added,'金陵十二钗',...new Set(cast.map(p=>p.group).filter(x=>x!=='金陵十二钗'))];
+function choose(v){
+ group=v;
+ for(const b of $('filters').children){
+   const selected=b.textContent===v;
+   b.classList.toggle('chosen',selected);
+   b.setAttribute('aria-pressed',String(selected))
+ }
+ renderBook();
+}
+groups.forEach((v,i)=>{
+ const b=el('button',i?'':'chosen',v);
+ b.setAttribute('aria-pressed',String(!i));
+ b.onclick=()=>{choose(v);history.replaceState(null,'','#'+sectionHash())};
+ $('filters').append(b)
+});
 function renderBook(){
- const q=$('query').value.trim();visible=[];const out=document.createDocumentFragment();
- cast.forEach((p,i)=>{
- if(!(group==='全部'||p.group===group)||!match(p,q))return;
- visible.push(i);const b=el('button','entry'),img=el('img');img.alt='';img.loading='lazy';img.src=art(i);
+ visible=searchBook($('query').value);const out=document.createDocumentFragment();
+ visible.forEach(i=>{
+ const p=cast[i],b=el('button','entry'),img=el('img');img.alt='';img.loading='lazy';img.src=art(i);
  const s=el('span','',p.name);if(p.name.length>5)s.className='long';s.append(el('small','',p.alias?.split(' ')[0]||p.role));b.append(img,s);
  b.onclick=e=>openPerson(i,e);out.append(b);
  });
