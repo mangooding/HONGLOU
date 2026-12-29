@@ -581,6 +581,7 @@ window.Lake=(()=>{
  }
  function setShot(k){
    shot=k;
+   $('toMap').href='#map'+(k+1);
    const [label,line,,,,,,,,people]=shots[k];
    $('act').textContent='第 '+'壹贰叁肆伍陆'[k]+' 景 · 大观园';$('place').textContent=label;$('verse').textContent=line;
    buttons.forEach((b,i)=>b.classList.toggle('active',i===k));pins.replaceChildren();
@@ -660,8 +661,12 @@ window.Lake=(()=>{
    if(paused&&resumeMusic&&!muted)music(true);
    paused=false;last=0;cancelAnimationFrame(frame);frame=requestAnimationFrame(tick)
  }
- async function enter(){
+ async function enter(number){
    active=true;
+   if(number){
+     time=(number-1)*12;playing=true;reset();
+     if(!track.paused)track.currentTime=time
+   }
    if(!init)init=new Promise(resolve=>{
      const lib=el('script');lib.src='vendor/three.js';
      function fallback(){
@@ -680,5 +685,5 @@ window.Lake=(()=>{
    refresh();show();if(!dialog.open)resume()
  }
  function leave(){active=false;cancelAnimationFrame(frame);pointers.clear()}
- return {enter,leave,freeze,resume}
+ return {enter,leave,freeze,resume,hash:()=>shot<0?'lake':'lake'+(shot+1)}
 })();

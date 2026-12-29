@@ -1,6 +1,6 @@
 # 红楼梦 · 大观园
 
-[开卷](https://mangooding.github.io/HONGLOU/)　·　[入园巡游](https://mangooding.github.io/HONGLOU/#lake)　·　[红楼群芳图](https://mangooding.github.io/HONGLOU/#scroll)　·　[人物志](https://mangooding.github.io/HONGLOU/#book)　·　[高清合影](art/scroll.jpg)
+[开卷](https://mangooding.github.io/HONGLOU/)　·　[入园巡游](https://mangooding.github.io/HONGLOU/#lake)　·　[园景地图](https://mangooding.github.io/HONGLOU/#map)　·　[红楼群芳图](https://mangooding.github.io/HONGLOU/#scroll)　·　[人物志](https://mangooding.github.io/HONGLOU/#book)　·　[高清合影](art/scroll.jpg)
 
 [![桃花映着朱栏，史湘云拈花，林黛玉荷锄，贾宝玉手里还拿着书，薛宝钗与王熙凤在一旁](art/banner.webp)](https://mangooding.github.io/HONGLOU/)
 
@@ -14,6 +14,8 @@
 
 - **序幕**　点画中五人的面庞，或点下方头像，即可翻看人物卡。点「入园巡游」开启 72 秒器乐配乐，右上角声波按钮可随时开关。
 - **大观园**　从沁芳亭出发，过潇湘馆、蘅芜苑、怡红院，看栊翠庵雪里红梅，最后往大观楼看灯。六景各十二秒，可以直接选景。拖动环视，滚轮或双指缩放，点「复位」回到默认视角。空格或播放键继续。没有 WebGL 时仍可看平面导览并点开人物。
+- **[园景地图](https://mangooding.github.io/HONGLOU/#map)**　总图上点地名进分景，三十六处景物各有一段故事。点头像看人物，点回次翻书，点「巡游」回到这一幕。用滚轮、双指或加减键缩放，拖动或用方向键平移，按 0 或点「全览」复位。可以隐去地名赏画。
+- **循书游园**　跟着[刘姥姥](https://mangooding.github.io/HONGLOU/#map6-2)从缀锦阁看花灯，一路走到怡红院的穿衣镜前。也可以跟[香菱](https://mangooding.github.io/HONGLOU/#map2-4)去潇湘馆拜师，回蘅芜苑灯下读诗，再到沁芳亭边交诗。两条路线按原书情节先后选站。方位、距离和不同季节的景物均为绘画演绎。
 - **全员合影**　拖动、缩放，点选绣像或搜索名字与别称。试试搜「英莲」，选中香菱便能在卷上找到她。「保存合影」可导出整幅高清图。
 - **人物志**　按府第、身份或群体筛选，也可以搜别名、身份、小传。关系图里的头像可以点开。带「←」的关联由对方的记录补入，需从对方的角度读。左右方向键或横滑画像能换人，Esc 关闭人物卡。可以保存画像，也可复制网址直达，例如[林黛玉](https://mangooding.github.io/HONGLOU/#book/林黛玉)。
 - **[逐回读](https://mangooding.github.io/HONGLOU/#ch1)**　从目录选一回，或在人物志里输入「第十八回」或「18」。每条记事两端的人物都可以点开。人物卡内的「逐回看关系」能跳到对应回目。记事较多时，展开后还能用对方的姓名、别称或情节筛选。
@@ -26,6 +28,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | [家族表](data/families.json) · [群像表](data/others.json) | 姓名、别称、身份、小传、回次和关联 |
+| [地图画稿](art/maps) · [景点与故事](data/atlas.js) · [地图交互](js/atlas.js) | 总图及六幅分景、图上坐标、对应人物与回目、游园路线 |
 | [补录表](data/supplement.json) · [编目说明](research/补遗.md) | 亲友、侍从、仕宦、宗室、市井人物与说书故事等 |
 | [逐回增补](data/audit.json) · [回目记事](data/chapters.json) · [校订说明](research/逐回校订.md) | 本次新增人物、逐回关系与校勘依据 |
 | [家族取材](research/家族取材.md) · [群像取材](research/群像取材.md) | 原著底本、异文和编目边界 |

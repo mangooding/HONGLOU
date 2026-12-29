@@ -48,6 +48,8 @@ if(!document.fullscreenEnabled)$('full').hidden=true;
 let page='home',current=-1,stack=[],pos=[0,0],sheet=0,group='全部',visible=cast.map((_,i)=>i);
 let activeChapter=0;
 function sectionHash(){
+ if(page==='map')return Atlas.hash();
+ if(page==='lake')return Lake.hash();
  if(page!=='book')return page;
  return activeChapter?'ch'+activeChapter:group===added?'new':'book'
 }
@@ -66,7 +68,8 @@ function change(n){
 function route(){
  const [url,name]=location.hash.slice(1).split('/');
  const ch=/^ch\d{1,3}$/.test(url)?parseChapter(url.slice(2)):0;
- const next=ch||url==='new'?'book':['lake','scroll','book'].includes(url)?url:'home';
+ const lake=/^lake[1-6]?$/.test(url),map=/^map([1-6](-[1-6])?)?$/.test(url);
+ const next=ch||url==='new'?'book':map?'map':lake?'lake':['scroll','book'].includes(url)?url:'home';
  let target;try{target=byName.get(decodeURIComponent(name||''))}catch{}
  const changed=next!==page;
  if(changed&&page==='lake')Lake.leave();
@@ -84,10 +87,11 @@ function route(){
    else if(!$('list').childElementCount)renderBook()
  }
  if(page==='scroll')Roll.show();
- if(page==='lake'&&changed)Lake.enter();
+ if(map)Atlas.show(url);
+ if(lake&&(changed||(!dialog.open&&url.length>4)))Lake.enter(Number(url.slice(4)));
  if(target===undefined){
    current=-1;stack=[];dialog.close();
-   document.title=ch?'第'+chapterName(ch)+'回 · 红楼梦':'红楼梦 · 大观园';
+   document.title=map?Atlas.title()+' · 园景地图':ch?'第'+chapterName(ch)+'回 · 红楼梦':'红楼梦 · 大观园';
    if(page==='lake')Lake.resume();
  }else{
    if(page==='lake')Lake.freeze();
@@ -106,6 +110,7 @@ function renderCard(){
  $('face').src=art(current);$('face').alt=p.name;
  $('role').textContent=p.role;$('story').textContent=p.bio;
  $('source').innerHTML=(p.chapter?'<a target="_blank" rel="noopener" href="https://zh.wikisource.org/zh-hans/紅樓夢/第'+String(p.chapter).padStart(3,'0')+'回">原著 · 第'+p.chapter+'回 ↗</a>':'百二十回本')+(p.alias?'　'+escapeText(p.alias.split(' ').slice(2).join(' · ')):'');
+ Atlas.linkPerson(p.name);
  Reading.timeline(current);
  graph();if(!dialog.open)dialog.showModal();
  leaf.scrollTop=0;leaf.classList.remove('flip');leaf.style.setProperty('--x',pos[0]*.55+'px');leaf.style.setProperty('--y',pos[1]*.55+'px');
