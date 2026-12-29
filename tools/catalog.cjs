@@ -7,13 +7,35 @@ const assert = require('node:assert/strict');
 const file = p => path.join(__dirname,'..',p);
 const read = key => JSON.parse(fs.readFileSync(file('data/'+key+'.json'),'utf8').replace(/^\uFEFF/,''));
 const pics = read('portraits');
-const additions = read('supplement').map(p => ({...p, supplement:true}));
-const people = [...read('families'), ...read('others'), ...additions];
+const additions = read('audit').map(p => ({...p, supplement:true}));
+const people = [...read('families'), ...read('others'), ...read('supplement'), ...additions];
 const names = new Set(people.map(p => p.name));
 assert.equal(names.size,people.length,'存在同名条目');
 assert.equal(people.filter(p => p.group==='金陵十二钗').length,12);
 assert.deepEqual(Object.keys(pics).sort(),Array.from(names).sort(),'画像名录与人物表不符');
 assert.equal(new Set(Object.values(pics)).size,names.size,'有画像被重复使用');
+const chapters = read('chapters');
+const index = new Map(people.map(p=>[p.name,p]));
+const participants = new Set();
+let events = 0;
+assert.equal(chapters.length,120);
+for (const [i,chapter] of chapters.entries()) {
+  const n = i+1;
+  assert(chapter.title && chapter.events.length,'第'+n+'回缺题或无事件');
+  const seen = new Set();
+  for (const [from,to,term,story] of chapter.events) {
+    assert(index.has(from) && index.has(to) && from!==to && term && story,'第'+n+'回关系错误 '+from+' → '+to);
+    assert(!seen.has(story),'第'+n+'回重复记事 '+story);
+    seen.add(story);
+    participants.add(from);
+    participants.add(to);
+    // Keep the original kinship label, even when this pair meets in many chapters.
+    const links = index.get(from).links;
+    if (!links.some(([other])=>other===to)) links.push([to,term]);
+    events++;
+  }
+}
+for (const p of people) assert(participants.has(p.name),p.name+' 未列入逐回记录');
 let count = 0;
 const image = p => {
   const bytes = fs.readFileSync(file(p));
@@ -42,7 +64,7 @@ for (const p of people) {
   portraits.add(portrait);
   assets.push(portrait);
 }
-fs.writeFileSync(file('data/cast.js'),'window.CAST='+JSON.stringify(people)+';\n');
+fs.writeFileSync(file('data/cast.js'),'window.CAST='+JSON.stringify(people)+';\nwindow.READING='+JSON.stringify(chapters)+';\n');
 // file: origins cannot use adjacent files as canvas or WebGL textures.
 fs.writeFileSync(file('art/offline.js'),'window.offlineArt='+JSON.stringify(assets)+';\n');
-console.log(people.length+' 人，'+count+' 条有向关系，'+(assets.length-1)+' 幅独立绣像');
+console.log(people.length+' 人，'+count+' 条有向关系，'+(assets.length-1)+' 幅独立绣像，'+events+' 条逐回记录');

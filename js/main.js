@@ -18,14 +18,17 @@ for(let c=1;c<=120;c++){
    chapters.set(label,c)
  }
 }
+function parseChapter(query){
+ const q=query.normalize('NFKC').replace(/\s/g,'');
+ if(!/^[0-9]+$|^第|回$/.test(q))return 0;
+ return chapters.get(q.replace(/^第|回$/g,''))||0
+}
 function searchBook(query){
  const q=query.normalize('NFKC').trim();
- const chapter=chapters.get(q.replace(/^第\s*|\s*回$/g,''));
- const byChapter=chapter&&(/^[0-9]+$|^第|回$/.test(q));
+ if(activeChapter)return Reading.people(activeChapter);
  const results=[];
  cast.forEach((p,i)=>{
    if(group===added?!p.supplement:group!=='全部'&&p.group!==group)return;
-   if(byChapter){if(p.chapter===chapter)results.push([i,0]);return}
    const name=p.name.normalize('NFKC');
    const rank=!q||name===q?0:p.alias.split(' ').includes(q)?1:name.includes(q)?2:p.alias.includes(q)?3:[p.role,p.group,p.bio].some(s=>s.normalize('NFKC').includes(q))?4:-1;
    if(rank>=0)results.push([i,rank]);
@@ -43,7 +46,11 @@ $('enter').onclick=()=>{if(!muted)music(true)};
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 if(!document.fullscreenEnabled)$('full').hidden=true;
 let page='home',current=-1,stack=[],pos=[0,0],sheet=0,group='全部',visible=cast.map((_,i)=>i);
-function sectionHash(){return page==='book'&&group===added?'new':page}
+let activeChapter=0;
+function sectionHash(){
+ if(page!=='book')return page;
+ return activeChapter?'ch'+activeChapter:group===added?'new':'book'
+}
 function openPerson(i,ev){
  if(!cast[i]||current===i)return;
  pos=ev?.clientX?[ev.clientX-innerWidth/2,ev.clientY-innerHeight/2]:[0,0];
@@ -57,7 +64,9 @@ function change(n){
  openPerson(a[(a.indexOf(current)+n+a.length)%a.length]);
 }
 function route(){
- const [url,name]=location.hash.slice(1).split('/'),next=url==='new'?'book':['lake','scroll','book'].includes(url)?url:'home';
+ const [url,name]=location.hash.slice(1).split('/');
+ const ch=/^ch\d{1,3}$/.test(url)?parseChapter(url.slice(2)):0;
+ const next=ch||url==='new'?'book':['lake','scroll','book'].includes(url)?url:'home';
  let target;try{target=byName.get(decodeURIComponent(name||''))}catch{}
  const changed=next!==page;
  if(changed&&page==='lake')Lake.leave();
@@ -65,14 +74,20 @@ function route(){
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==page);
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+page));
  if(page==='book'){
-   if(url==='new'&&group!==added)choose(added);
+   if(ch!==activeChapter){
+     activeChapter=ch;
+     $('query').value=ch?'第'+chapterName(ch)+'回':'';
+     choose(url==='new'?added:'全部');
+     $('book').scrollTop=0;
+   }else if(url==='new'&&group!==added)choose(added);
    else if(url==='book'&&group===added)choose('全部');
    else if(!$('list').childElementCount)renderBook()
  }
  if(page==='scroll')Roll.show();
  if(page==='lake'&&changed)Lake.enter();
  if(target===undefined){
-   current=-1;stack=[];dialog.close();document.title='红楼梦 · 大观园';
+   current=-1;stack=[];dialog.close();
+   document.title=ch?'第'+chapterName(ch)+'回 · 红楼梦':'红楼梦 · 大观园';
    if(page==='lake')Lake.resume();
  }else{
    if(page==='lake')Lake.freeze();
@@ -91,6 +106,7 @@ function renderCard(){
  $('face').src=art(current);$('face').alt=p.name;
  $('role').textContent=p.role;$('story').textContent=p.bio;
  $('source').innerHTML=(p.chapter?'<a target="_blank" rel="noopener" href="https://zh.wikisource.org/zh-hans/紅樓夢/第'+String(p.chapter).padStart(3,'0')+'回">原著 · 第'+p.chapter+'回 ↗</a>':'百二十回本')+(p.alias?'　'+escapeText(p.alias.split(' ').slice(2).join(' · ')):'');
+ Reading.timeline(current);
  graph();if(!dialog.open)dialog.showModal();
  leaf.scrollTop=0;leaf.classList.remove('flip');leaf.style.setProperty('--x',pos[0]*.55+'px');leaf.style.setProperty('--y',pos[1]*.55+'px');
  void leaf.offsetWidth;leaf.classList.add('flip');pos=[0,0];
@@ -159,6 +175,7 @@ groups.forEach((v,i)=>{
  $('filters').append(b)
 });
 function renderBook(){
+ Reading.display(activeChapter);
  visible=searchBook($('query').value);const out=document.createDocumentFragment();
  visible.forEach(i=>{
  const p=cast[i],b=el('button','entry'),img=el('img');img.alt='';img.loading='lazy';img.src=art(i);
@@ -169,7 +186,15 @@ function renderBook(){
  if(!visible.length)out.append('未找到人物，请换个称谓或选择全部。');
  $('list').replaceChildren(out)
 }
-$('query').oninput=renderBook;
+$('query').oninput=()=>{
+ const ch=parseChapter($('query').value);
+ if(ch!==activeChapter){
+   activeChapter=ch;
+   choose('全部');
+   history.replaceState(null,'','#'+sectionHash());
+   document.title=ch?'第'+chapterName(ch)+'回 · 红楼梦':'红楼梦 · 大观园'
+ }else renderBook()
+};
 window.addEventListener('hashchange',route);
 window.addEventListener('DOMContentLoaded',route);
 
