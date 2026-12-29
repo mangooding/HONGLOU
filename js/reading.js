@@ -27,6 +27,7 @@ const Reading=(()=>{
    $('readMode').textContent=n?'看全册':'逐回读';
    $('events').replaceChildren();
    if(!n)return;
+   Atlas.inChapter(n);
    const {title,events}=records[n-1];
    $('choice').value=String(n);
    $('prevCh').disabled=n===1;

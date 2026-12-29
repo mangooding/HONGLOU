@@ -68,7 +68,7 @@ function change(n){
 function route(){
  const [url,name]=location.hash.slice(1).split('/');
  const ch=/^ch\d{1,3}$/.test(url)?parseChapter(url.slice(2)):0;
- const lake=/^lake[1-6]?$/.test(url),map=/^map([1-6](-[1-6])?)?$/.test(url);
+ const lake=/^lake[1-6]?$/.test(url),map=Atlas.accepts(url);
  const next=ch||url==='new'?'book':map?'map':lake?'lake':['scroll','book'].includes(url)?url:'home';
  let target;try{target=byName.get(decodeURIComponent(name||''))}catch{}
  const changed=next!==page;
@@ -91,7 +91,7 @@ function route(){
  if(lake&&(changed||(!dialog.open&&url.length>4)))Lake.enter(Number(url.slice(4)));
  if(target===undefined){
    current=-1;stack=[];dialog.close();
-   document.title=map?Atlas.title()+' · 园景地图':ch?'第'+chapterName(ch)+'回 · 红楼梦':'红楼梦 · 大观园';
+   document.title=map?Atlas.title()+' · 场景地图':ch?'第'+chapterName(ch)+'回 · 红楼梦':'红楼梦 · 大观园';
    if(page==='lake')Lake.resume();
  }else{
    if(page==='lake')Lake.freeze();
