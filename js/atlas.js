@@ -1,7 +1,8 @@
 'use strict';
 const Atlas=(()=>{
- const {areas,extra,additions,mentions,aliases}=window.ESTATES;
- const scenes=window.ATLAS.concat(extra),view=$('mapView'),plane=$('mapPlane'),image=$('mapArt');
+ const {extra,additions,mentions,aliases}=window.ESTATES;
+ const outside=window.OUTSIDE,areas={...window.ESTATES.areas,outside:'府外'};
+ const scenes=window.ATLAS.concat(extra,outside.scenes),view=$('mapView'),plane=$('mapPlane'),image=$('mapArt');
  const home=key=>key==='garden'?'map':'map-'+key;
  scenes.forEach((s,i)=>{
    s.key=s.key||'garden';s.id=i+1;
@@ -16,9 +17,9 @@ const Atlas=(()=>{
  ];
  const bookIndex=window.READING.map(()=>[]),entries=[];
  for(const s of scenes){
-   entries.push({s,place:s.name,id:url(s.id),words:[s.name,s.verse,areas[s.key],...(aliases[s.name]||[])]});
+   entries.push({s,place:s.name,id:url(s.id),words:[s.name,s.verse,s.theme,areas[s.key],...(aliases[s.name]||[]),...(s.tags||[])]});
    s.points.forEach((p,i)=>{
-     const entry={s,p,place:p.label,id:url(s.id,i+1),words:[p.label,...(aliases[p.label]||[]),
+     const entry={s,p,place:p.label,id:url(s.id,i+1),words:[p.label,...(aliases[p.label]||[]),...(p.tags||[]),p.kind,p.ref,
        ...p.people.flatMap(name=>[name,cast[byName.get(name)].alias]),p.text]};
      entries.push(entry);bookIndex[p.ch-1].push(entry)
    })
@@ -26,7 +27,7 @@ const Atlas=(()=>{
  const byUrl=new Map(entries.map(e=>[e.id,e]));
  for(const [chapter,ids] of Object.entries(mentions)){
    const list=bookIndex[chapter-1];
-   for(const id of ids){
+   for(const id of [...ids,...(outside.mentions[chapter]||[])]){
      const e=byUrl.get(id);
      if(e&&!list.some(other=>other.id===id||(!e.p&&e.s===other.s)))list.push(e)
    }
@@ -43,6 +44,8 @@ const Atlas=(()=>{
      }
      if(row.childElementCount){row.prepend(el('b','',heading));box.append(row)}
    }
+   const note=outside.audit[n-1];
+   if(note)box.append(el('p','ch-note','府外 · '+note))
  }
  const input=$('placeQuery'),results=$('placeResults');
  function hideResults(){input.value='';results.hidden=true}
@@ -51,7 +54,7 @@ const Atlas=(()=>{
    if(!q){hideResults();return}
    const ranked=n?bookIndex[n-1]:entries.map(e=>{
      const hits=e.words.filter(Boolean);
-     const rank=hits.includes(q)?0:e.place.includes(q)?1:hits.some(t=>t.includes(q))?2:3;
+     const rank=e.place===q?-2:e.p?.tags?.includes(q)?-1:hits.includes(q)?0:e.place.includes(q)?1:hits.some(t=>t.includes(q))?2:3;
      return {e,rank}
    }).filter(o=>o.rank<3).sort((a,b)=>a.rank-b.rank).map(o=>o.e);
    results.replaceChildren();
@@ -59,7 +62,7 @@ const Atlas=(()=>{
    if(!ranked.length)results.append(el('p','',n?'这回未标出具体地点':'未找到地点，试试别名或回次'));
    for(const {s,p,place,id} of ranked){
      const a=link(id,place);
-     const sub=[areas[s.key],s.name];
+     const sub=[s.theme||areas[s.key],s.name];
      if(s.name===place)sub.pop();
      if(p&&(!n||p.ch===n))sub.push('第'+p.ch+'回');
      if(n&&n!==p?.ch)sub.push('本回提及');
@@ -92,7 +95,8 @@ const Atlas=(()=>{
  const numeral=(i,total)=>total<=6?ord[i]:String(i+1);
  function seal(text){return el('span','atlas-seal',text)}
  function overview(){
-   const title=el('h2','',areas[district]);title.append(seal('全图'));
+   const abroad=district==='outside';
+   const title=el('h2','',abroad?'府外诸景':areas[district]);title.append(seal('全图'));
    const list=el('div','scene-list'), trails=el('div','trails');
    const here=group(district);
    here.forEach((s,i)=>{
@@ -102,12 +106,57 @@ const Atlas=(()=>{
    });
    const count=here.reduce((n,s)=>n+s.points.length,0);
    panel.replaceChildren(title,el('p','atlas-note',here.length+' 幅分图 · '+count+' 则记事 · 位置为示意'));
-   if(district==='garden'){
-     routes.forEach(r=>trails.append(link(url(...r.stops[0]),r.name+'  ›')));
+   if(district==='garden'||abroad){
+     const walks=abroad?outside.routes:routes;
+     walks.forEach(r=>trails.append(link(url(...r.stops[0]),r.name+'  ›')));
      panel.append(trails)
    }
+   if(abroad)panel.append(guide(here,list));
    panel.append(list);
    if(district==='ning')panel.append(el('p','atlas-note','第十六回拆墙接园。第七十五回仍写到天香楼、丛绿堂，图中合绘前后景物。'))
+ }
+ const shelf={theme:'全部',chapter:0,open:false};
+ function guide(here,list){
+   const tools=el('div','outside-guide'),tabs=el('div','theme-list');
+   const themes=['全部',...new Set(here.map(s=>s.theme))];
+   for(const theme of themes){
+     const b=el('button','',theme);
+     b.setAttribute('aria-pressed',String(theme===shelf.theme));
+     b.onclick=()=>{
+       shelf.theme=theme;
+       for(const a of tabs.children)a.setAttribute('aria-pressed',String(a===b));
+       here.forEach((s,i)=>{
+         const hide=theme!=='全部'&&theme!==s.theme;
+         list.children[i].hidden=hide;pins.children[i].hidden=hide
+       });
+       setLabels(true);fit()
+     };
+     tabs.append(b)
+   }
+   if(shelf.theme!=='全部')tabs.children[themes.indexOf(shelf.theme)].click();
+   // Read the chapter guide without leaving the map.
+   const fold=el('details','journey'),summary=el('summary','','逐回寻景');
+   const row=el('div','journey-row'),select=el('select'),prev=el('button','','‹'),next=el('button','','›');
+   select.setAttribute('aria-label','选择府外场景回次');
+   prev.setAttribute('aria-label','上一回');next.setAttribute('aria-label','下一回');
+   const text=el('p'),stops=el('div','journey-stops');
+   window.READING.forEach(({title},i)=>select.add(new Option('第'+chapterName(i+1)+'回　'+title,i+1)));
+   function read(n){
+     shelf.chapter=n;
+     select.value=String(n);prev.disabled=n===1;next.disabled=n===120;
+     text.textContent=outside.audit[n-1];stops.replaceChildren();
+     for(const e of bookIndex[n-1]){
+       if(e.s.key!=='outside')continue;
+       const label=e.p?.ch===n?e.place:e.place+'（提及）';
+       stops.append(link(e.id,label))
+     }
+     stops.append(link('ch'+n,'翻书 ›'))
+   }
+   prev.onclick=()=>read(+select.value-1);next.onclick=()=>read(+select.value+1);
+   select.onchange=()=>read(+select.value);
+   fold.open=shelf.open;fold.ontoggle=()=>{shelf.open=fold.open};
+   read(shelf.chapter||activeChapter||1);row.append(prev,select,next);fold.append(summary,row,text,stops);
+   tools.append(tabs,fold);return tools
  }
  function detail(){
    const s=scenes[scene-1],p=s.points[point-1];
@@ -127,6 +176,7 @@ const Atlas=(()=>{
    const chapter=link('ch'+p.ch,'第'+chapterName(p.ch)+'回 ›');
    chapter.title=window.READING[p.ch-1].title;
    head.append(el('h3','',p.label),chapter);
+   if(p.kind)article.append(el('div','tale-kind',s.theme+' · '+p.kind));
    const people=el('div','map-people');
    for(const n of p.people){
      const b=el('button'),index=byName.get(n);
@@ -143,17 +193,19 @@ const Atlas=(()=>{
    const prev=here[(index+here.length-1)%here.length],next=here[(index+1)%here.length];
    foot.append(link(url(prev.id),'‹ '+prev.name),el('small','','换景'),link(url(next.id),next.name+' ›'));
    panel.replaceChildren(top,article);
-   for(const r of routes){
+   for(const r of [...routes,...outside.routes]){
      const at=r.stops.findIndex(([i,j])=>i===scene&&j===point);
      if(at<0)continue;
      const bar=el('div','story-route'),side=r.stops[at+1];
      const caption=el('span','',r.name+' · '+(at+1)+'/'+r.stops.length);
      if(at)bar.append(link(url(...r.stops[at-1]),'‹ 上一站'));
-     bar.append(caption,side?link(url(...side),scenes[side[0]-1].name+' ›'):link(home(district),'回全图 ›'));
+     const nextName=side&&(side[0]===scene?'下一站':scenes[side[0]-1].short||scenes[side[0]-1].name);
+     const start=scenes[r.stops[0][0]-1].key;
+     bar.append(caption,side?link(url(...side),nextName+' ›'):link(home(start),'回全图 ›'));
      panel.append(bar)
    }
    panel.append(list,foot);
-   if(scene>6)panel.append(el('p','atlas-note','位置依画意标示，同一楼院可含多处记事。'))
+   if(scene>6)panel.append(el('p','atlas-note',s.note||(s.key==='outside'?'同图合绘相关场景，位置和距离依画意安排。':'位置依画意标示，同一楼院可含多处记事。')))
  }
  function pinboard(){
    pins.replaceChildren();
@@ -223,14 +275,16 @@ const Atlas=(()=>{
  function arrangePins(){
    if(layoutWidth===width)return;
    layoutWidth=width;
-   const dots=!!scene||width<820;
+   const dots=!!scene||width<820||(district==='outside'&&width<960);
    pins.classList.toggle('dots',dots);
-   const used=[],gap=width<475?30:36;
+   const used=[],gap=width<370?28:width<475?30:36;
    for(const a of pins.children){
      const ox=width*Number(a.dataset.x)/100,oy=height*Number(a.dataset.y)/100;
      let x=ox,y=oy;
      if(dots){
-       search:for(let step=0;step<22;step++){
+       // The palace has many stories in its north court. Search past the
+       // crowded edge on a small screen before placing the last badge.
+       search:for(let step=0;step<40;step++){
          const count=Math.max(1,step*6);
          for(let i=0;i<count;i++){
            const t=2*Math.PI*i/count;
